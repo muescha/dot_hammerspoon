@@ -39,6 +39,7 @@ local layout_setup = {
     { key = "2", start = 1/3,  size = 1/3,  info = "+-----+==X==+-----+" },
     { key = "3", start = 2/3,  size = 1/3,  info = "+-----+-----+==X==+" },
     { key = "5", start = 0,    size = 2/3,  info = "+=====X=====+-----+" },
+    { key = "g", start = 8/12, size = 2/12, info = "+-----------+X=+--+" },
     { key = "6", start = 2/6,  size = 3/6,  info = "+-----+===X====+--+" },
     { key = "7", start = 1/3,  size = 2/3,  info = "+-----+=====X=====+" }, -- udemy
     { key = "8", start = 1/2,  size = 1/2,  info = "+--------+====X===+" }, -- bottom
@@ -48,7 +49,6 @@ local layout_setup = {
     { key = "d", start = 0,    size = 5/6,  info = "+=======X======+--+" },
     { key = "e", start = 6/12, size = 3/12, info = "+--------+=X=+-+--+" },
     { key = "f", start = 9/12, size = 1/12, info = "+--------+---+X+--+" },
-    { key = "g", start = 8/12, size = 2/12, info = "+-----------+X=+--+" },
 }
 
 local layout_keys = {
