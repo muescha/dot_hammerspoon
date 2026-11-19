@@ -48,6 +48,7 @@ local layout_setup = {
     { key = "d", start = 0,    size = 5/6,  info = "+=======X======+--+" },
     { key = "e", start = 6/12, size = 3/12, info = "+--------+=X=+-+--+" },
     { key = "f", start = 9/12, size = 1/12, info = "+--------+---+X+--+" },
+    { key = "g", start = 8/12, size = 2/12, info = "+-----------+X=+--+" },
 }
 
 local layout_keys = {
