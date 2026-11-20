@@ -23,33 +23,111 @@ for k, v in pairs(hs.screen.allScreens()) do
     print(v:currentMode().desc .. ": " .. v:name())
 end
 
+-- Layout grid: 1 unit = 1/GRID of the screen
+-- 12 covers halves, thirds, quarters, sixths and twelfths
+local GRID = 12
+-- chars per grid unit in the info line; must be even so every X is exactly centered
+local INFO_CHARS_PER_UNIT = 4
+
 local function to_unit(values, rotate)
+    local start = values.start / GRID
+    local size = (values.stop - values.start) / GRID
+
     if rotate then
-        return units(values.start, 0, values.size, 1)
+        return units(start, 0, size, 1)
     else
-        return units(0, values.start, 1, values.size)
+        return units(0, start, 1, size)
     end
 end
 
 -- TODO make this as setup
+-- grid:  0 . . 3 4 . 6 . 8 9 10 . 12
+--            1/4 1/3 1/2 2/3 3/4 5/6
 local layout_setup = {
-    -- key, start, size, info
-    { key = "4", start = 0,    size = 1,    info = "+========X========+" }, -- max
-    { key = "1", start = 0,    size = 1/3,  info = "+==X==+-----+-----+" },
-    { key = "2", start = 1/3,  size = 1/3,  info = "+-----+==X==+-----+" },
-    { key = "3", start = 2/3,  size = 1/3,  info = "+-----+-----+==X==+" },
-    { key = "5", start = 0,    size = 2/3,  info = "+=====X=====+-----+" },
-    { key = "g", start = 8/12, size = 2/12, info = "+-----------+X=+--+" },
-    { key = "6", start = 2/6,  size = 3/6,  info = "+-----+===X====+--+" },
-    { key = "7", start = 1/3,  size = 2/3,  info = "+-----+=====X=====+" }, -- udemy
-    { key = "8", start = 1/2,  size = 1/2,  info = "+--------+====X===+" }, -- bottom
-    { key = "a", start = 0,    size = 1/2,  info = "+=====X==+-----+--+" }, -- top
-    { key = "b", start = 1/2,  size = 2/6,  info = "+--------+==X==+--+" },
-    { key = "c", start = 5/6,  size = 1/6,  info = "+--------+-----+X=+" },
-    { key = "d", start = 0,    size = 5/6,  info = "+=======X======+--+" },
-    { key = "e", start = 6/12, size = 3/12, info = "+--------+=X=+-+--+" },
-    { key = "f", start = 9/12, size = 1/12, info = "+--------+---+X+--+" },
+    { key = "4", start = 0, stop = 12 }, -- max
+    { key = "1", start = 0, stop = 4  },
+    { key = "2", start = 4, stop = 8  },
+    { key = "3", start = 8, stop = 12 },
+    { key = "5", start = 0, stop = 8  },
+    { key = "g", start = 8, stop = 10 },
+    { key = "6", start = 4, stop = 10 },
+    { key = "7", start = 4, stop = 12 }, -- udemy
+    { key = "8", start = 6, stop = 12 }, -- bottom
+    { key = "a", start = 0, stop = 6  }, -- top
+    { key = "b", start = 6, stop = 10 },
+    { key = "c", start = 10, stop = 12 },
+    { key = "d", start = 0, stop = 10 },
+    { key = "e", start = 6, stop = 9  },
+    { key = "f", start = 9, stop = 10 },
 }
+
+for _, layout_entry in ipairs(layout_setup) do
+    local prefix = "WindowPlacer " .. tostring(layout_entry.key) .. ": "
+    local range = tostring(layout_entry.start) .. " → " .. tostring(layout_entry.stop)
+    assert(math.type(layout_entry.start) == "integer" and math.type(layout_entry.stop) == "integer",
+        prefix .. range .. " needs whole numbers")
+    assert(layout_entry.start < layout_entry.stop,
+        prefix .. range .. " is reversed")
+    assert(0 <= layout_entry.start and layout_entry.stop <= GRID,
+        prefix .. range .. " is outside 0 → " .. GRID)
+end
+
+-- Builds the info line for every layout, e.g. "+-------+===X===+-------+"
+-- Anchor rule: every inner boundary draws a vertical line from the first row
+-- where it is a boundary down to the last such row; skipped inside a '=' range.
+local function buildLayoutInfos(setup)
+    -- grid position -> column in the info line
+    local function column(position)
+        return position * INFO_CHARS_PER_UNIT
+    end
+
+    local lastColumn = column(GRID)
+
+    -- for every inner anchor: first and last row where it is a boundary
+    local anchorFirstRow = {}
+    local anchorLastRow = {}
+
+    for rowIndex, layout_entry in ipairs(setup) do
+        for _, anchor in ipairs({ layout_entry.start, layout_entry.stop }) do
+            if anchor > 0 and anchor < GRID then
+                anchorFirstRow[anchor] = anchorFirstRow[anchor] or rowIndex
+                anchorLastRow[anchor] = rowIndex
+            end
+        end
+    end
+
+    for rowIndex, layout_entry in ipairs(setup) do
+        local rangeStart = layout_entry.start
+        local rangeStop = layout_entry.stop
+        local chars = {} -- chars[0] .. chars[lastColumn], one char per column
+
+        -- background '-' and the selected range '='
+        for col = 0, lastColumn do
+            local insideRange = col >= column(rangeStart) and col <= column(rangeStop)
+            chars[col] = insideRange and "=" or "-"
+        end
+
+        -- outer borders and own boundaries
+        for _, boundary in ipairs({ 0, GRID, rangeStart, rangeStop }) do
+            chars[column(boundary)] = "+"
+        end
+
+        -- anchor lines, but never through the selected range
+        for anchor, firstRow in pairs(anchorFirstRow) do
+            local rowInSpan = rowIndex >= firstRow and rowIndex <= anchorLastRow[anchor]
+            local outsideRange = anchor < rangeStart or anchor > rangeStop
+
+            if rowInSpan and outsideRange then
+                chars[column(anchor)] = "+"
+            end
+        end
+
+        chars[column(rangeStart + rangeStop) // 2] = "X"
+        layout_entry.info = table.concat(chars, "", 0, lastColumn)
+    end
+end
+
+buildLayoutInfos(layout_setup)
 
 local layout_keys = {
     maximize = "4",
